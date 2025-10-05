@@ -28,7 +28,7 @@ async function checkRolesMasterStructure() {
 
         // Also, let's try to see if there's any data we can access
         console.log('Meanwhile, let me try to find what role-related functions work...');
-        
+
         // Test if we can access any role data through existing working functions
         const roleFunctions = [
             'get_master_data_health',
@@ -41,7 +41,7 @@ async function checkRolesMasterStructure() {
                 const { data, error } = await supabase.rpc(funcName);
                 if (!error && data) {
                     console.log(`✅ ${funcName} result:`, JSON.stringify(data, null, 2));
-                    
+
                     // If this is table counts, look for roles data
                     if (funcName === 'get_master_data_table_counts' && data.roles_master) {
                         console.log(`   📊 roles_master has ${data.roles_master} records`);

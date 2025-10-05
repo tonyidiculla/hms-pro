@@ -353,7 +353,7 @@ export default function OrganizationRegistration({ onSuccess }: OrganizationRegi
         setShowSuccess(true)
         setTimeout(() => onSuccess(organizationId), 2000)
       }
-      
+
     } catch (err) {
       console.error('💥 Caught error in handleSubmit:', err)
       const errorMessage = err instanceof Error ? err.message : 'Failed to create organization'
@@ -1247,7 +1247,7 @@ export default function OrganizationRegistration({ onSuccess }: OrganizationRegi
                     <label className="block text-lg font-bold text-gray-700 mb-2">{color.label}</label>
                     <p className="text-sm text-gray-500 mb-6">{color.desc}</p>
                     <div className="space-y-6">
-                      <div 
+                      <div
                         className="w-24 h-24 rounded-3xl mx-auto border-4 border-white shadow-2xl transition-all duration-300 hover:scale-110 hover:shadow-3xl"
                         style={{ backgroundColor: color.value }}
                       ></div>

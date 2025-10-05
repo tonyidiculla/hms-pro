@@ -122,13 +122,6 @@ export default function StandardHeader({
               </button>
             )}
 
-            {/* Role Badge */}
-            <div className="hidden md:flex items-center space-x-2">
-              <div className="px-3 py-1 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-full text-xs font-medium shadow-md">
-                {userRole}
-              </div>
-            </div>
-
             {/* User Menu */}
             <div className="relative">
               <button
@@ -171,13 +164,8 @@ export default function StandardHeader({
                         </span>
                       </div>
                       <div>
-                        <p className="font-semibold text-gray-900">{userName}</p>
+                        <p className="font-semibold text-gray-900">{user?.name ? (user.name.charAt(0).toUpperCase() + user.name.slice(1)) : userName}</p>
                         <p className="text-sm text-gray-500">{userRole}</p>
-                        <div className="mt-1">
-                          <span className="px-2 py-1 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-full text-xs font-medium">
-                            {userRole}
-                          </span>
-                        </div>
                       </div>
                     </div>
                   </div>
@@ -264,15 +252,6 @@ export default function StandardHeader({
               )}
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Mobile Role Badge */}
-      <div className="md:hidden px-4 pb-2">
-        <div className="flex justify-center">
-          <span className="px-3 py-1 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-full text-xs font-medium shadow-md">
-            {userRole}
-          </span>
         </div>
       </div>
 

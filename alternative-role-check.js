@@ -19,7 +19,7 @@ async function alternativeRoleCheck() {
     try {
         // Use the working health check to see if assignments exist
         const { data: health, error: healthError } = await supabase.rpc('get_master_data_health');
-        
+
         if (healthError) {
             console.log('❌ Health check error:', healthError.message);
         } else if (health) {
@@ -50,13 +50,13 @@ async function alternativeRoleCheck() {
 
         // Test if we can create a simple query function as workaround
         console.log('\n🔄 WORKAROUND: Let\'s try a simple CREATE test...');
-        
+
         try {
             const { data: createTest, error: createError } = await supabase.rpc('user_to_role_assignment_create', {
                 p_user_id: '00000000-0000-0000-0000-000000000000',
                 p_platform_role_id: '00000000-0000-0000-0000-000000000000'
             });
-            
+
             if (createError && !createError.message.includes('invalid input syntax')) {
                 console.log('✅ CREATE function accessible');
             }

@@ -17,7 +17,7 @@ async function checkPublicSchema() {
     try {
         // Test our platform_id_types functions that should work
         console.log('1. Testing platform_id_types functions...');
-        
+
         const { data: platformTypes, error: platformError } = await supabase.rpc('platform_id_types_list', {
             p_limit: 5,
             p_offset: 0
@@ -35,7 +35,7 @@ async function checkPublicSchema() {
 
         // Try to get profile via RPC if available
         console.log('\n2. Testing profile lookup functions...');
-        
+
         const profileFunctions = [
             'get_profile_by_platform_id',
             'profiles_read',
@@ -56,7 +56,7 @@ async function checkPublicSchema() {
 
         // Test all our user role assignment functions
         console.log('\n3. Testing user role assignment functions...');
-        
+
         const roleFunctions = [
             'user_to_role_assignment_list',
             'user_to_role_assignment_read',
@@ -65,7 +65,7 @@ async function checkPublicSchema() {
 
         for (const funcName of roleFunctions) {
             console.log(`\nTesting ${funcName}...`);
-            
+
             if (funcName === 'user_to_role_assignment_list') {
                 const { data, error } = await supabase.rpc(funcName, { p_limit: 1 });
                 if (error) {

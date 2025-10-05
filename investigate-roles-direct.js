@@ -32,7 +32,7 @@ async function findTonyRolesDirect() {
 
         // Let's try to use a working RPC to get some role data
         console.log('\n2. Getting sample roles from roles_master...');
-        
+
         // Try different function names that might exist
         const roleFunctions = [
             'get_all_roles',
@@ -61,16 +61,16 @@ async function findTonyRolesDirect() {
 
         // Try to manually check what role assignments exist
         console.log('\n3. Checking role assignments for Tony directly...');
-        
+
         // Since we know Tony's user_id, let's see if we can find any assignments
         const tonyUserId = '3748560f-d387-4c4e-808f-72f49798b881';
-        
+
         // Try using a simple read function if it exists
         try {
             const { data: directAssignment, error: directError } = await supabase.rpc('user_to_role_assignment_read', {
                 p_id: 'any-uuid-here'  // This will fail but tell us if function exists
             });
-            
+
             if (directError && !directError.message.includes('function') && !directError.message.includes('does not exist')) {
                 console.log('✅ user_to_role_assignment_read function exists');
                 console.log('   (Error was expected - we need a valid ID)');

@@ -26,7 +26,7 @@ async function checkProfilesStructure() {
             console.log('❌ LIST function error:', allError.message);
         } else if (allAssignments && allAssignments.success) {
             console.log(`✅ LIST function works! Found ${allAssignments.total_count} total assignments`);
-            
+
             if (allAssignments.data && allAssignments.data.length > 0) {
                 console.log('\n   Sample assignments:');
                 allAssignments.data.slice(0, 3).forEach((assignment, i) => {
@@ -40,7 +40,7 @@ async function checkProfilesStructure() {
                 // Check if Tony's user_id appears in any assignments
                 const tonyUserId = '3748560f-d387-4c4e-808f-72f49798b881';
                 const tonyAssignments = allAssignments.data.filter(a => a.user_id === tonyUserId);
-                
+
                 if (tonyAssignments.length > 0) {
                     console.log(`🎭 FOUND Tony's assignments! (${tonyAssignments.length})`);
                     tonyAssignments.forEach((assignment, i) => {
@@ -51,7 +51,7 @@ async function checkProfilesStructure() {
                 } else {
                     console.log('⚪ Tony not found in assignments');
                     console.log('   Tony User ID:', tonyUserId);
-                    console.log('   Sample user IDs in assignments:', 
+                    console.log('   Sample user IDs in assignments:',
                         allAssignments.data.slice(0, 3).map(a => a.user_id)
                     );
                 }

@@ -17,7 +17,7 @@ async function investigateDatabase() {
     try {
         // Check what RPC functions we have available
         console.log('1. Testing available RPC functions...');
-        
+
         const functions = [
             'get_master_data_health',
             'get_master_data_tables',
@@ -39,7 +39,7 @@ async function investigateDatabase() {
 
         // Check if we can get any data via SQL query approach
         console.log('\n2. Using SQL query to check roles_master structure...');
-        
+
         const { data: roleTableInfo, error: roleTableError } = await supabase.rpc('sql_query', {
             query: "SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = 'master_data' AND table_name = 'roles_master' ORDER BY ordinal_position"
         });
@@ -52,7 +52,7 @@ async function investigateDatabase() {
 
         // Let's try to create a working role lookup based on what we know
         console.log('\n3. Testing simplified approach...');
-        
+
         // Use migration knowledge: roles_master should have role_id as primary key
         // Based on migration: role_id UUID PRIMARY KEY
         const { data: testResult, error: testError } = await supabase.rpc('test_role_lookup', {

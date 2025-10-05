@@ -31,7 +31,7 @@ async function testTonyRolesAfterFix() {
             console.log('✅ LIST function works!');
             console.log(`   Total assignments: ${listResult.total_count}`);
             console.log(`   Tony's assignments: ${listResult.data.length}`);
-            
+
             if (listResult.data.length > 0) {
                 console.log('\n   🎭 Tony\'s Role Assignments:');
                 listResult.data.forEach((assignment, i) => {
@@ -55,12 +55,12 @@ async function testTonyRolesAfterFix() {
             console.log('❌ get_user_with_roles error:', rolesError.message);
         } else if (rolesResult && rolesResult.length > 0) {
             console.log('✅ get_user_with_roles works!');
-            
+
             const user = rolesResult[0];
             console.log(`   User: ${user.first_name} ${user.last_name}`);
             console.log(`   Platform ID: ${user.user_platform_id}`);
             console.log(`   User ID: ${user.user_id}`);
-            
+
             const roles = rolesResult.filter(entry => entry.role_name);
             if (roles.length > 0) {
                 console.log('\n   🎭 Assigned Roles:');

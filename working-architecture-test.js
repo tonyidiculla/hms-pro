@@ -31,7 +31,7 @@ async function getTonyRolesViaWorkingFunctions() {
             console.log(`   Platform ID: ${user.user_platform_id}`);
             console.log(`   User ID: ${user.user_id}`);
             console.log(`   Active: ${user.is_active}`);
-            
+
             const roles = userRoles.filter(entry => entry.role_name);
             if (roles.length > 0) {
                 console.log('\n   🎭 Assigned Roles:');
@@ -73,7 +73,7 @@ async function getTonyRolesViaWorkingFunctions() {
         console.log('✅ Tony user_id: 3748560f-d387-4c4e-808f-72f49798b881');
         console.log('✅ Role assignments: Working via get_user_with_roles');
         console.log('❌ user_to_role_assignment_list: Needs GROUP BY fix');
-        
+
         console.log('\n💡 NEXT STEP: Deploy the fix above to complete the architecture');
 
     } catch (error) {

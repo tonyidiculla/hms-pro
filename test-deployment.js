@@ -16,7 +16,7 @@ async function testDeployment() {
 
     try {
         console.log('1. Testing LIST function with minimal parameters...');
-        
+
         const { data: result, error } = await supabase.rpc('user_to_role_assignment_list', {
             p_limit: 1,
             p_offset: 0
@@ -27,7 +27,7 @@ async function testDeployment() {
 
         if (error) {
             console.log('\n❌ Function still has error:', error.message);
-            
+
             if (error.message.includes('GROUP BY')) {
                 console.log('\n🔧 SOLUTION:');
                 console.log('The function deployment may not have taken effect yet.');
@@ -39,7 +39,7 @@ async function testDeployment() {
         } else if (result) {
             console.log('\n✅ Function deployed successfully!');
             console.log(`Total assignments: ${result.total_count}`);
-            
+
             if (result.success && result.data && result.data.length > 0) {
                 console.log('\n📋 Sample assignments:');
                 result.data.forEach((assignment, i) => {
@@ -53,7 +53,7 @@ async function testDeployment() {
         // Also test with Tony's specific user_id
         console.log('\n2. Testing with Tony\'s user_id...');
         const tonyUserId = '3748560f-d387-4c4e-808f-72f49798b881';
-        
+
         const { data: tonyResult, error: tonyError } = await supabase.rpc('user_to_role_assignment_list', {
             p_limit: 10,
             p_offset: 0,
@@ -65,7 +65,7 @@ async function testDeployment() {
         } else if (tonyResult && tonyResult.success) {
             console.log(`✅ Tony-specific query successful`);
             console.log(`Tony's assignments: ${tonyResult.data ? tonyResult.data.length : 0}`);
-            
+
             if (tonyResult.data && tonyResult.data.length > 0) {
                 console.log('\n🎭 TONY\'S ROLE ASSIGNMENTS:');
                 tonyResult.data.forEach((assignment, i) => {

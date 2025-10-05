@@ -31,13 +31,13 @@ async function checkRoleAssignments() {
 
         if (result && result.success && result.data) {
             console.log(`\n📊 Found ${result.total_count} total role assignments`);
-            
+
             // Look for Tony's assignments
             const tonyUserId = '3748560f-d387-4c4e-808f-72f49798b881';
             const tonyPlatformId = 'H00000001';
-            
-            const tonyAssignments = result.data.filter(assignment => 
-                assignment.user_id === tonyUserId || 
+
+            const tonyAssignments = result.data.filter(assignment =>
+                assignment.user_id === tonyUserId ||
                 assignment.user_platform_id === tonyPlatformId
             );
 

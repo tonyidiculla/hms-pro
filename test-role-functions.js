@@ -26,7 +26,7 @@ async function testDeployedFunctions() {
     try {
         // Test 1: List all role assignments
         console.log('📋 Test 1: Listing all role assignments...');
-        
+
         const { data: allAssignments, error: listError } = await supabase.rpc('user_to_role_assignment_list', {
             p_limit: 50,
             p_offset: 0
@@ -44,15 +44,15 @@ async function testDeployedFunctions() {
 
             // Test 2: Find Tony's assignments
             console.log('🎯 Test 2: Finding Tony\'s role assignments...');
-            
-            const tonyAssignments = allAssignments.data.filter(assignment => 
-                assignment.user_id === tonyUserId || 
+
+            const tonyAssignments = allAssignments.data.filter(assignment =>
+                assignment.user_id === tonyUserId ||
                 assignment.user_platform_id === tonyPlatformId
             );
 
             if (tonyAssignments.length > 0) {
                 console.log(`✅ Found ${tonyAssignments.length} role assignment(s) for Tony:\n`);
-                
+
                 tonyAssignments.forEach((assignment, index) => {
                     console.log(`   🎭 Assignment ${index + 1}:`);
                     console.log(`   ├─ ID: ${assignment.id}`);
@@ -67,16 +67,16 @@ async function testDeployedFunctions() {
 
                 // Test 3: Look up role details for each role
                 console.log('🔍 Test 3: Looking up role details...');
-                
+
                 const roleIds = [...new Set(tonyAssignments.map(a => a.platform_role_id).filter(Boolean))];
-                
+
                 for (const roleId of roleIds) {
                     console.log(`\n   Checking role ID: ${roleId}`);
-                    
+
                     // Try different role table names
                     const roleTables = ['platform_roles', 'roles_master'];
                     let roleFound = false;
-                    
+
                     for (const tableName of roleTables) {
                         try {
                             const { data: roleData, error: roleError } = await supabase
@@ -90,11 +90,11 @@ async function testDeployedFunctions() {
                                 console.log(`      Role Name: ${roleData.role_name}`);
                                 console.log(`      Description: ${roleData.role_description || 'No description'}`);
                                 console.log(`      Active: ${roleData.is_active}`);
-                                
+
                                 if (roleData.permissions) {
                                     console.log(`      Permissions: ${JSON.stringify(roleData.permissions, null, 8)}`);
                                 }
-                                
+
                                 roleFound = true;
                                 break;
                             }
@@ -102,7 +102,7 @@ async function testDeployedFunctions() {
                             // Continue to next table
                         }
                     }
-                    
+
                     if (!roleFound) {
                         console.log(`   ❌ Role ${roleId} not found in available role tables`);
                     }
@@ -114,10 +114,10 @@ async function testDeployedFunctions() {
                 console.log('   - Role assignments exist but use different user_id');
                 console.log('   - Platform_id field not populated in assignments');
                 console.log('   - User_id mismatch\n');
-                
+
                 // Test 4: Filter by user_id specifically
                 console.log('🔍 Test 4: Filtering by specific user_id...');
-                
+
                 const { data: userSpecific, error: userError } = await supabase.rpc('user_to_role_assignment_list', {
                     p_limit: 10,
                     p_offset: 0,
@@ -141,7 +141,7 @@ async function testDeployedFunctions() {
         console.log('✅ Can query user_to_role_assignment table');
         console.log(`✅ Total assignments in system: ${allAssignments?.total_count || 0}`);
         console.log(`🎭 Tony's assignments found: ${tonyAssignments?.length || 0}`);
-        
+
         if (tonyAssignments && tonyAssignments.length > 0) {
             console.log('\n🎉 SUCCESS: Tony has role assignments!');
             const roleIds = tonyAssignments.map(a => a.platform_role_id).filter(Boolean);
