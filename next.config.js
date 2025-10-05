@@ -1,10 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    appDir: true,
-  },
   images: {
-    domains: ['13.204.36.83'],
+    remotePatterns: [
+      {
+        protocol: 'http',
+        hostname: '13.204.36.83',
+        port: '8000',
+        pathname: '/storage/v1/object/public/**',
+      },
+    ],
   },
   env: {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,

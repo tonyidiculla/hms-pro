@@ -8,12 +8,15 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Organisation, Entity, ModulePermission } from '@/types'
+import { useUser } from '@/contexts/UserContext'
+import RoleDisplay from './RoleDisplay'
 
 interface DashboardProps {
   organizationId: string
 }
 
 export default function OrganizationDashboard({ organizationId }: DashboardProps) {
+  const { user } = useUser()
   const [organization, setOrganization] = useState<Organisation | null>(null)
   const [entities, setEntities] = useState<Entity[]>([])
   const [loading, setLoading] = useState(true)
@@ -26,27 +29,40 @@ export default function OrganizationDashboard({ organizationId }: DashboardProps
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
-      
-      // Fetch organization details
-      const { data: orgData, error: orgError } = await supabase
-        .from('organisations')
-        .select('*')
-        .eq('platform_id', organizationId)
-        .single()
+
+      console.log('📊 Fetching dashboard data via RPC functions for org:', organizationId)
+
+      // Fetch organization details using RPC function
+      const { data: orgResponse, error: orgError } = await supabase
+        .rpc('org_master_read', { p_id: organizationId })
+
+      console.log('🏢 Organization RPC response:', { data: orgResponse, error: orgError })
 
       if (orgError) throw orgError
-      setOrganization(orgData)
+      if (!orgResponse || !orgResponse.success) {
+        throw new Error(orgResponse?.message || 'Failed to load organization')
+      }
+      setOrganization(orgResponse.data)
 
-      // Fetch entities for this organization
-      const { data: entitiesData, error: entitiesError } = await supabase
-        .from('entities')
-        .select('*')
-        .eq('organisation_id', organizationId)
+      // Fetch entities for this organization using RPC function
+      const { data: entitiesResponse, error: entitiesError } = await supabase
+        .rpc('entity_master_list', {
+          p_limit: 100,
+          p_offset: 0,
+          p_active_only: true
+        })
+
+      console.log('🏭 Entities RPC response:', { data: entitiesResponse, error: entitiesError })
 
       if (entitiesError) throw entitiesError
-      setEntities(entitiesData || [])
+
+      // Filter entities by organization_id (since list returns all)
+      const allEntities = entitiesResponse?.data || []
+      const orgEntities = allEntities.filter((e: any) => e.organization_id === organizationId)
+      setEntities(orgEntities)
 
     } catch (err) {
+      console.error('❌ Dashboard data fetch error:', err)
       setError(err instanceof Error ? err.message : 'Failed to load dashboard data')
     } finally {
       setLoading(false)
@@ -160,6 +176,21 @@ export default function OrganizationDashboard({ organizationId }: DashboardProps
             </div>
           </div>
         </div>
+
+        {/* Current User Roles */}
+        {user && (
+          <div className="bg-white rounded-lg shadow mb-8">
+            <div className="px-6 py-4 border-b border-gray-200">
+              <h2 className="text-xl font-semibold text-gray-900">Your Roles & Permissions</h2>
+            </div>
+            <div className="p-6">
+              <RoleDisplay
+                email={user.email}
+                className="max-w-4xl"
+              />
+            </div>
+          </div>
+        )}
 
         {/* Subscribed Modules */}
         <div className="bg-white rounded-lg shadow mb-8">

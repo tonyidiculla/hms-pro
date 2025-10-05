@@ -28,6 +28,8 @@ export type UserRole =
 // Module permissions
 export type ModulePermission = 
   | 'outpatient'
+  | 'entity_configuration'
+  | 'entity_administration'
   | 'inpatient'
   | 'consulting'
   | 'operation_theatre'
@@ -38,17 +40,105 @@ export type ModulePermission =
   | 'rostering'
   | 'hr'
 
-// Organisation entity
-export interface Organisation extends PlatformEntity {
+// Supporting types for org_master table
+export interface LogoStorage {
+  url?: string
+  path?: string
+  filename?: string
+  size?: number
+  mime_type?: string
+}
+
+export interface License {
+  id: string
   name: string
-  business_type: string
-  registration_number?: string
-  tax_id?: string
-  address: Address
-  contact_info: ContactInfo
-  subscription_tier: 'basic' | 'professional' | 'enterprise'
-  subscribed_modules: ModulePermission[]
-  billing_info?: BillingInfo
+  number: string
+  issued_by: string
+  issue_date: string
+  expiry_date?: string
+  status: 'active' | 'expired' | 'suspended'
+  document_url?: string
+}
+
+export interface Accreditation {
+  id: string
+  name: string
+  accrediting_body: string
+  certificate_number?: string
+  issue_date: string
+  expiry_date?: string
+  status: 'active' | 'expired' | 'pending'
+  document_url?: string
+}
+
+// Organisation entity (matching actual org_master table)
+export interface Organisation {
+  // Primary identification
+  id: string
+  organization_id: string
+  organization_name: string
+  organization_platform_id?: string
+  
+  // Status and audit fields
+  is_active: string
+  created_at: string
+  updated_at: string
+  created_by?: string
+  
+  // Contact information
+  email?: string
+  phone?: string
+  website?: string
+  
+  // Address information (separated fields)
+  address?: string
+  city?: string
+  state?: string
+  country?: string
+  postal_code?: string
+  
+  // Business information
+  business_registration_number?: string
+  vat_gst_number?: string
+  incorporation_date?: string
+  certificate_of_incorporation_url?: string
+  brand_name?: string
+  currency?: string
+  language?: string
+  
+  // Owner information
+  owner_first_name?: string
+  owner_last_name?: string
+  owner_email?: string
+  owner_user_id?: string
+  owner_platform_id?: string
+  
+  // Manager information
+  manager_id?: string
+  manager_first_name?: string
+  manager_last_name?: string
+  manager_email?: string
+  manager_platform_id?: string
+  
+  // Branding and customization
+  primary_color?: string
+  secondary_color: string
+  accent_color?: string
+  logo_storage?: LogoStorage
+  
+  // Regulatory and compliance
+  is_regulated?: boolean
+  licenses?: License[]
+  accreditations?: Accreditation[]
+  accreditation_details?: any
+  
+  // Additional fields
+  notes?: string
+  
+  // Soft deletion
+  deleted_at?: string
+  deleted_by?: string
+  deletion_reason?: string
 }
 
 // Hospital/Clinic entity
@@ -124,6 +214,13 @@ export interface BillingInfo {
   billing_address: Address
   payment_method: 'credit_card' | 'bank_transfer' | 'digital_wallet'
   billing_contact: string
+  tax_registration?: string
+  billing_email?: string
+  billing_phone?: string
+  subscription_start_date?: string
+  subscription_end_date?: string
+  payment_terms?: string
+  currency?: string
 }
 
 export interface OperatingHours {

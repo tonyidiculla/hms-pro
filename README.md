@@ -45,6 +45,27 @@ This script will:
 - Create necessary directories
 - Build the project
 
+### Database Setup
+
+1. **Create RPC Functions**: Go to your Supabase SQL Editor and run:
+   ```sql
+   -- Copy contents from database/rpc-functions/master-data-complete.sql
+   ```
+
+2. **Test Database Connection**:
+   ```bash
+   node database/queries/master-query-tool.js health
+   ```
+
+3. **Query Users**:
+   ```bash
+   # Find specific user
+   node database/queries/master-query-tool.js user H00000001
+   
+   # Browse available users
+   node database/queries/master-query-tool.js sample-users 10
+   ```
+
 ### Manual Setup
 
 #### Prerequisites
@@ -98,6 +119,20 @@ For comprehensive setup including database configuration, see:
 - **Scalable** for clinics of any size
 
 ### Platform ID System
+HMS Pro uses a unique platform ID system for all entities:
+
+| Entity | Format | Example | Usage |
+|--------|---------|---------|-------|
+| Users | `user_platform_id` | H00000001 | Staff, veterinarians, admins |
+| Organizations | `organization_platform_id` | O00000001 | Veterinary practice groups |
+| Entities | `entity_platform_id` | E00000001 | Individual hospitals/clinics |
+| Pets | `pet_platform_id` | P00000001 | Patient animals |
+
+### Database Architecture
+- **Custom Schema**: All business data stored in `master_data` schema
+- **RPC Functions**: Database access through secure stored procedures
+- **Row Level Security**: Multi-tenant data isolation
+- **No Direct Schema Access**: Frontend uses RPC functions exclusively
 Every entity in the system has a unique Platform ID with the format:
 - 1 character type (U=User, P=Pet, O=Organisation, E=Entity, etc.)
 - 2 character category (OW=Owner, DR=Doctor, HP=Hospital, etc.)

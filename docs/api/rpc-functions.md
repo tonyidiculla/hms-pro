@@ -11,7 +11,100 @@ Public Schema RPC Functions (Security Layer)
        ↓
 Master Data Schema (Business Data)
        ↓
-Row Level Security Policies (Mu### get_available_modules_for_entity
+Row Level Security Policies (Multi-tenant Security)
+```
+
+## Platform ID Functions
+
+### get_user_by_platform_id
+
+Retrieves user profile information by user platform ID.
+
+**Parameters:**
+- `platform_id_param` (TEXT) - User platform ID (format: H00000001)
+
+**Returns:** TABLE with user profile data
+
+**Example:**
+```javascript
+const { data, error } = await supabase.rpc('get_user_by_platform_id', {
+  platform_id_param: 'H00000001'
+})
+// Returns: [{ user_id, first_name, last_name, email, ... }]
+```
+
+### get_organization_by_platform_id
+
+Retrieves organization information by organization platform ID.
+
+**Parameters:**
+- `platform_id_param` (TEXT) - Organization platform ID (format: O00000001)
+
+**Returns:** TABLE with organization data
+
+**Example:**
+```javascript
+const { data, error } = await supabase.rpc('get_organization_by_platform_id', {
+  platform_id_param: 'O00000001'
+})
+```
+
+### get_entity_by_platform_id
+
+Retrieves entity information by entity platform ID.
+
+**Parameters:**
+- `platform_id_param` (TEXT) - Entity platform ID (format: E00000001)
+
+**Returns:** TABLE with entity data
+
+**Example:**
+```javascript
+const { data, error } = await supabase.rpc('get_entity_by_platform_id', {
+  platform_id_param: 'E00000001'
+})
+```
+
+## Role Management Functions
+
+### get_user_roles_by_platform_id
+
+Gets all role assignments for a user by their platform ID.
+
+**Parameters:**
+- `user_platform_id_param` (TEXT) - User platform ID (format: H00000001)
+
+**Returns:** TABLE with role assignments and permissions
+
+**Example:**
+```javascript
+const { data, error } = await supabase.rpc('get_user_roles_by_platform_id', {
+  user_platform_id_param: 'H00000001'
+})
+// Returns role assignments with platform_roles joined
+```
+
+### assign_role_to_user_by_platform_id
+
+Assigns a role to a user using platform IDs.
+
+**Parameters:**
+- `user_platform_id_param` (TEXT) - User platform ID
+- `role_id_param` (TEXT) - Role ID to assign
+- `organization_platform_id_param` (TEXT) - Optional: Organization platform ID
+
+**Returns:** BOOLEAN - Success status
+
+**Example:**
+```javascript
+const { data, error } = await supabase.rpc('assign_role_to_user_by_platform_id', {
+  user_platform_id_param: 'H00000001',
+  role_id_param: 'veterinarian',
+  organization_platform_id_param: 'O00000001'
+})
+```
+
+## Module and Entity Functions### get_available_modules_for_entity
 
 Gets all available modules for a specific entity type, showing which modules are applicable.
 

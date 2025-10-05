@@ -8,10 +8,12 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { generatePlatformId } from '@/utils/platform-id'
-import { Entity, Organisation, ModulePermission } from '@/types'
+import { Entity, Organisation, ModulePermission, Address } from '@/types'
 
 interface EntityCreationProps {
   organizationId: string
+  onSuccess?: () => void
+  onSkip?: () => void
 }
 
 const AVAILABLE_MODULES = [
@@ -88,7 +90,7 @@ const AVAILABLE_MODULES = [
   }
 ]
 
-export default function EntityCreation({ organizationId }: EntityCreationProps) {
+export default function EntityCreation({ organizationId, onSuccess, onSkip }: EntityCreationProps) {
   const [organization, setOrganization] = useState<Organisation | null>(null)
   const [formData, setFormData] = useState({
     entityName: '',
@@ -128,19 +130,24 @@ export default function EntityCreation({ organizationId }: EntityCreationProps) 
 
   const fetchOrganization = async () => {
     try {
-      const { data, error } = await supabase
-        .from('organisations')
-        .select('*')
-        .eq('platform_id', organizationId)
-        .single()
+      console.log('📊 Fetching organization via RPC:', organizationId)
+
+      const { data: response, error } = await supabase
+        .rpc('org_master_read', { p_id: organizationId })
+
+      console.log('🏢 Organization fetch response:', { data: response, error })
 
       if (error) throw error
-      setOrganization(data)
+      if (!response || !response.success) {
+        throw new Error(response?.message || 'Failed to load organization')
+      }
+
+      setOrganization(response.data)
 
       // Set available modules based on organization's subscription
-      if (data?.subscribed_modules) {
-        const availableModules = AVAILABLE_MODULES.filter(module => 
-          data.subscribed_modules.includes(module.id) || module.isCore
+      if (response.data?.subscribed_modules) {
+        const availableModules = AVAILABLE_MODULES.filter(module =>
+          response.data.subscribed_modules.includes(module.id) || module.isCore
         )
         // Auto-select core modules and any already subscribed
         setSelectedModules(availableModules.filter(m => m.isCore).map(m => m.id))
@@ -203,7 +210,10 @@ export default function EntityCreation({ organizationId }: EntityCreationProps) 
         name: formData.entityName,
         type: formData.entityType,
         license_number: formData.licenseNumber || undefined,
-        address: formData.address,
+        address: {
+          ...formData.address,
+          postal_code: formData.address.postalCode
+        } as Address,
         contact_info: formData.contactInfo,
         operating_hours: formData.operatingHours,
         enabled_modules: selectedModules,
@@ -222,35 +232,68 @@ export default function EntityCreation({ organizationId }: EntityCreationProps) 
         updated_at: new Date().toISOString()
       }
 
-      // Insert entity into Supabase
-      const { data, error: supabaseError } = await supabase
-        .from('entities')
-        .insert([entityData])
-        .select()
+      console.log('🚀 Creating entity via RPC function...')
 
-      if (supabaseError) {
-        throw new Error(supabaseError.message)
+      // Insert entity using RPC function
+      const { data: createResponse, error: createError } = await supabase
+        .rpc('entity_master_create', {
+          p_entity_id: platformId,
+          p_organization_id: organizationId,
+          p_entity_name: formData.entityName,
+          p_entity_type: formData.entityType,
+          p_license_number: formData.licenseNumber || null,
+          p_address: formData.address.street,
+          p_city: formData.address.city,
+          p_state: formData.address.state,
+          p_postal_code: formData.address.postalCode,
+          p_country: formData.address.country,
+          p_email: formData.contactInfo.email,
+          p_phone: formData.contactInfo.phone,
+          p_secondary_phone: formData.contactInfo.alternatePhone || null,
+          p_website: formData.contactInfo.website || null,
+          p_enabled_modules: selectedModules,
+          p_operating_hours: formData.operatingHours,
+          p_settings: {
+            appointment_duration: 30,
+            max_appointments_per_day: 50,
+            advance_booking_days: 90,
+            cancellation_policy: 'Cancellations allowed up to 24 hours before appointment',
+            payment_terms: 'Payment due at time of service',
+            tax_rate: 18,
+            currency: 'INR',
+            language: 'en',
+            timezone: 'Asia/Kolkata'
+          }
+        })
+
+      console.log('📊 Entity creation RPC response:', { data: createResponse, error: createError })
+
+      if (createError) throw new Error(createError.message)
+      if (!createResponse || !createResponse.success) {
+        throw new Error(createResponse?.message || 'Failed to create entity')
       }
 
       // Update organization's subscribed modules if new modules were selected
       const newModules = [...new Set([...organization?.subscribed_modules || [], ...selectedModules])]
-      
+
       if (newModules.length > (organization?.subscribed_modules?.length || 0)) {
-        const { error: updateError } = await supabase
-          .from('organisations')
-          .update({ 
-            subscribed_modules: newModules,
-            updated_at: new Date().toISOString()
+        console.log('🔄 Updating organization modules via RPC...')
+
+        const { data: updateResponse, error: updateError } = await supabase
+          .rpc('org_master_update', {
+            p_id: organizationId,
+            p_subscribed_modules: newModules
           })
-          .eq('platform_id', organizationId)
 
         if (updateError) {
           console.warn('Failed to update organization modules:', updateError)
+        } else {
+          console.log('✅ Organization modules updated')
         }
       }
 
-      console.log('Entity created:', data)
-      // TODO: Redirect to entity dashboard
+      console.log('✅ Entity created successfully:', createResponse.data)
+      onSuccess?.()
       
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create entity')

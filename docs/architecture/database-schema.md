@@ -28,36 +28,139 @@ Every table in the `master_data` schema has RLS enabled as a mandatory security 
 - Compliance with data privacy regulations
 - Defense in depth security strategy
 
+## Platform ID System
+
+### Naming Conventions
+HMS Pro uses a standardized platform ID system with entity-specific prefixes:
+
+| Entity Type | Field Name | Format | Example |
+|-------------|------------|--------|---------|
+| Users | `user_platform_id` | H + 8 digits | H00000001 |
+| Organizations | `organization_platform_id` | O + 8 digits | O00000001 |
+| Entities | `entity_platform_id` | E + 8 digits | E00000001 |
+| Pets | `pet_platform_id` | P + 8 digits | P00000001 |
+
+### Usage in Queries
+When searching for records by platform ID, always use the correct field name:
+
+```sql
+-- Users
+SELECT * FROM master_data.profiles WHERE user_platform_id = 'H00000001';
+
+-- Organizations  
+SELECT * FROM org_master WHERE organization_platform_id = 'O00000001';
+
+-- Entities
+SELECT * FROM entities WHERE entity_platform_id = 'E00000001';
+```
+
+## Database Access Patterns
+
+### Custom Schema Access
+The `master_data` schema is **NOT directly exposed** via standard Supabase client calls. Access must be through:
+
+1. **RPC Functions** (Recommended)
+2. **Database Views** (If created)  
+3. **Custom API Endpoints**
+
+**Example RPC Function:**
+```sql
+CREATE OR REPLACE FUNCTION public.get_user_by_platform_id(platform_id_param TEXT)
+RETURNS TABLE(user_data JSON) AS $$
+BEGIN
+  RETURN QUERY
+  SELECT row_to_json(profiles.*) 
+  FROM master_data.profiles 
+  WHERE user_platform_id = platform_id_param;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+```
+
 ## Core Tables
 
 **Note**: All tables are created in the `master_data` schema and accessed through RPC functions in the `public` schema.
 
-### Organizations
+### Organizations (org_master)
 ```sql
--- Create master_data schema if not exists
-CREATE SCHEMA IF NOT EXISTS master_data;
-
-CREATE TABLE master_data.organisations (
-  platform_id VARCHAR(9) PRIMARY KEY,
-  name VARCHAR(255) NOT NULL,
-  business_type VARCHAR(100),
-  registration_number VARCHAR(100),
-  tax_id VARCHAR(100),
-  address JSONB NOT NULL,
-  contact_info JSONB NOT NULL,
-  subscription_tier VARCHAR(20) NOT NULL CHECK (subscription_tier IN ('basic', 'professional', 'enterprise')),
-  subscribed_modules TEXT[] DEFAULT ARRAY['outpatient', 'entity_configuration', 'entity_administration'],
-  billing_info JSONB,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+-- Actual organization master table structure
+CREATE TABLE org_master (
+  -- Primary identification
+  id UUID NOT NULL DEFAULT gen_random_uuid(),
+  organization_id UUID NOT NULL,
+  organization_name TEXT NOT NULL,
+  organization_platform_id TEXT,
+  
+  -- Status and audit fields
+  is_active TEXT NOT NULL DEFAULT 'active'::text,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+  created_by UUID,
+  
+  -- Contact information
+  email TEXT,
+  phone TEXT,
+  website TEXT,
+  
+  -- Address information (separated fields)
+  address TEXT,
+  city TEXT,
+  state TEXT,
+  country TEXT,
+  postal_code TEXT,
+  
+  -- Business information
+  business_registration_number TEXT,
+  vat_gst_number TEXT,
+  incorporation_date DATE,
+  certificate_of_incorporation_url TEXT,
+  brand_name TEXT,
+  currency TEXT,
+  language TEXT,
+  
+  -- Owner information
+  owner_first_name TEXT,
+  owner_last_name TEXT,
+  owner_email TEXT,
+  owner_user_id UUID,
+  owner_platform_id TEXT,
+  
+  -- Manager information
+  manager_id UUID,
+  manager_first_name TEXT,
+  manager_last_name TEXT,
+  manager_email TEXT,
+  manager_platform_id TEXT,
+  
+  -- Branding and customization
+  primary_color TEXT DEFAULT '#3b82f6'::text,
+  secondary_color TEXT NOT NULL DEFAULT '#64748b'::text,
+  accent_color TEXT DEFAULT '#8b5cf6'::text,
+  logo_storage JSONB DEFAULT '{}'::jsonb,
+  
+  -- Regulatory and compliance
+  is_regulated BOOLEAN DEFAULT true,
+  licenses JSONB DEFAULT '[]'::jsonb,
+  accreditations JSONB DEFAULT '[]'::jsonb,
+  accreditation_details JSONB,
+  
+  -- Additional fields
+  notes TEXT,
+  
+  -- Soft deletion
+  deleted_at TIMESTAMP WITH TIME ZONE,
+  deleted_by UUID,
+  deletion_reason TEXT
 );
 
 -- Enable RLS (mandatory for all tables)
-ALTER TABLE master_data.organisations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE org_master ENABLE ROW LEVEL SECURITY;
 
 -- Indexes
-CREATE INDEX idx_organisations_subscription_tier ON master_data.organisations(subscription_tier);
-CREATE INDEX idx_organisations_created_at ON master_data.organisations(created_at);
+CREATE INDEX idx_org_master_organization_id ON org_master(organization_id);
+CREATE INDEX idx_org_master_platform_id ON org_master(organization_platform_id);
+CREATE INDEX idx_org_master_is_active ON org_master(is_active);
+CREATE INDEX idx_org_master_created_at ON org_master(created_at);
+CREATE INDEX idx_org_master_deleted_at ON org_master(deleted_at);
 ```
 
 ### Entities (Hospitals/Clinics)
@@ -422,27 +525,168 @@ CREATE TRIGGER update_payments_updated_at BEFORE UPDATE ON master_data.payments 
 ```sql
 -- Public schema RPC functions for controlled access to master_data schema
 
--- Organization management
-CREATE OR REPLACE FUNCTION public.create_organisation(
-    p_name VARCHAR(255),
-    p_business_type VARCHAR(100),
-    p_address JSONB,
-    p_contact_info JSONB,
-    p_subscription_tier VARCHAR(20)
+-- Organization management RPC functions for org_master table
+CREATE OR REPLACE FUNCTION public.create_organization(
+    p_organization_name TEXT,
+    p_email TEXT,
+    p_phone TEXT,
+    p_address TEXT,
+    p_city TEXT,
+    p_state TEXT,
+    p_country TEXT,
+    p_postal_code TEXT,
+    p_brand_name TEXT DEFAULT NULL,
+    p_website TEXT DEFAULT NULL,
+    p_business_registration_number TEXT DEFAULT NULL,
+    p_vat_gst_number TEXT DEFAULT NULL,
+    p_incorporation_date DATE DEFAULT NULL,
+    p_certificate_of_incorporation_url TEXT DEFAULT NULL,
+    p_owner_first_name TEXT DEFAULT NULL,
+    p_owner_last_name TEXT DEFAULT NULL,
+    p_owner_email TEXT DEFAULT NULL,
+    p_manager_first_name TEXT DEFAULT NULL,
+    p_manager_last_name TEXT DEFAULT NULL,
+    p_manager_email TEXT DEFAULT NULL,
+    p_currency TEXT DEFAULT 'USD',
+    p_language TEXT DEFAULT 'en',
+    p_primary_color TEXT DEFAULT '#3b82f6',
+    p_secondary_color TEXT DEFAULT '#64748b',
+    p_accent_color TEXT DEFAULT '#8b5cf6',
+    p_is_regulated BOOLEAN DEFAULT true,
+    p_notes TEXT DEFAULT NULL
 )
-RETURNS VARCHAR(9) AS $$
+RETURNS UUID AS $$
 DECLARE
-    new_platform_id VARCHAR(9);
+    new_org_id UUID;
+    new_platform_id TEXT;
 BEGIN
-    new_platform_id := generate_platform_id('O', 'OR');
+    new_org_id := gen_random_uuid();
+    new_platform_id := 'ORG' || LPAD((EXTRACT(EPOCH FROM NOW())::BIGINT % 1000000)::TEXT, 6, '0');
     
-    INSERT INTO master_data.organisations (
-        platform_id, name, business_type, address, contact_info, subscription_tier
+    INSERT INTO org_master (
+        organization_id,
+        organization_name,
+        organization_platform_id,
+        email,
+        phone,
+        address,
+        city,
+        state,
+        country,
+        postal_code,
+        brand_name,
+        website,
+        business_registration_number,
+        vat_gst_number,
+        incorporation_date,
+        certificate_of_incorporation_url,
+        owner_first_name,
+        owner_last_name,
+        owner_email,
+        manager_first_name,
+        manager_last_name,
+        manager_email,
+        currency,
+        language,
+        primary_color,
+        secondary_color,
+        accent_color,
+        is_regulated,
+        licenses,
+        accreditations,
+        notes
     ) VALUES (
-        new_platform_id, p_name, p_business_type, p_address, p_contact_info, p_subscription_tier
+        new_org_id,
+        p_organization_name,
+        new_platform_id,
+        p_email,
+        p_phone,
+        p_address,
+        p_city,
+        p_state,
+        p_country,
+        p_postal_code,
+        p_brand_name,
+        p_website,
+        p_business_registration_number,
+        p_vat_gst_number,
+        p_incorporation_date,
+        p_certificate_of_incorporation_url,
+        p_owner_first_name,
+        p_owner_last_name,
+        p_owner_email,
+        p_manager_first_name,
+        p_manager_last_name,
+        p_manager_email,
+        p_currency,
+        p_language,
+        p_primary_color,
+        p_secondary_color,
+        p_accent_color,
+        p_is_regulated,
+        '[]'::jsonb,  -- empty licenses array
+        '[]'::jsonb,  -- empty accreditations array
+        p_notes
     );
     
-    RETURN new_platform_id;
+    RETURN new_org_id;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Get organization by ID
+CREATE OR REPLACE FUNCTION public.get_organization(p_organization_id UUID)
+RETURNS TABLE (
+    id UUID,
+    organization_id UUID,
+    organization_name TEXT,
+    organization_platform_id TEXT,
+    is_active TEXT,
+    created_at TIMESTAMPTZ,
+    updated_at TIMESTAMPTZ,
+    created_by UUID,
+    email TEXT,
+    phone TEXT,
+    website TEXT,
+    address TEXT,
+    city TEXT,
+    state TEXT,
+    country TEXT,
+    postal_code TEXT,
+    business_registration_number TEXT,
+    vat_gst_number TEXT,
+    incorporation_date DATE,
+    certificate_of_incorporation_url TEXT,
+    brand_name TEXT,
+    currency TEXT,
+    language TEXT,
+    owner_first_name TEXT,
+    owner_last_name TEXT,
+    owner_email TEXT,
+    owner_user_id UUID,
+    owner_platform_id TEXT,
+    manager_id UUID,
+    manager_first_name TEXT,
+    manager_last_name TEXT,
+    manager_email TEXT,
+    manager_platform_id TEXT,
+    primary_color TEXT,
+    secondary_color TEXT,
+    accent_color TEXT,
+    logo_storage JSONB,
+    is_regulated BOOLEAN,
+    licenses JSONB,
+    accreditations JSONB,
+    accreditation_details JSONB,
+    notes TEXT,
+    deleted_at TIMESTAMPTZ,
+    deleted_by UUID,
+    deletion_reason TEXT
+) AS $$
+BEGIN
+    RETURN QUERY
+    SELECT * FROM org_master 
+    WHERE org_master.organization_id = p_organization_id
+    AND deleted_at IS NULL;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
