@@ -311,9 +311,9 @@ export default function EditOrganizationModal({
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-start justify-center z-50 py-4 overflow-y-auto">
-      <div className="bg-white rounded-3xl shadow-2xl max-w-6xl w-full mx-4">
-        {/* Header */}
-        <div className="sticky top-0 bg-gradient-to-r from-blue-500 to-purple-600 px-8 py-6 flex items-center justify-between">
+      <div className="bg-white rounded-3xl shadow-2xl max-w-6xl w-full mx-4 relative">
+        {/* Header - Sticky with rounded top corners */}
+        <div className="sticky top-0 bg-gradient-to-r from-blue-500 to-purple-600 px-8 py-6 flex items-center justify-between rounded-t-3xl z-10 shadow-lg">
           <div className="flex items-center space-x-4">
             <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center">
               <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">

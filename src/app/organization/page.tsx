@@ -64,6 +64,10 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  // Edit modal state at page level
+  const [editingOrg, setEditingOrg] = useState<Organization | null>(null)
+  const [showEditModal, setShowEditModal] = useState(false)
+
   useEffect(() => {
     if (!userLoading && !user) {
       router.push('/')
@@ -203,6 +207,10 @@ export default function DashboardPage() {
                 organizations={organizations}
                 onRefresh={loadDashboardData}
                 router={router}
+                onEdit={(org) => {
+                  setEditingOrg(org)
+                  setShowEditModal(true)
+                }}
               />
             ) : (
               <EntitiesTab
@@ -214,6 +222,22 @@ export default function DashboardPage() {
           </div>
         </div>
       </main>
+
+      {/* Edit Modal - Rendered at page level, outside all containers */}
+      {showEditModal && editingOrg && (
+        <EditOrganizationModal
+          organization={editingOrg}
+          onClose={() => {
+            setShowEditModal(false)
+            setEditingOrg(null)
+          }}
+          onSuccess={() => {
+            setShowEditModal(false)
+            setEditingOrg(null)
+            loadDashboardData()
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -222,14 +246,14 @@ export default function DashboardPage() {
 function OrganizationsTab({
   organizations,
   onRefresh,
-  router
+  router,
+  onEdit
 }: {
   organizations: Organization[]
   onRefresh: () => void
   router: any
+  onEdit: (org: Organization) => void
 }) {
-  const [editingOrg, setEditingOrg] = useState<Organization | null>(null)
-  const [showEditModal, setShowEditModal] = useState(false)
   const [deletingOrg, setDeletingOrg] = useState<Organization | null>(null)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -253,20 +277,6 @@ function OrganizationsTab({
     )
   }
 
-  const handleEdit = (org: Organization) => {
-    setEditingOrg(org)
-    setShowEditModal(true)
-  }
-
-  const handleCloseModal = () => {
-    setShowEditModal(false)
-    setEditingOrg(null)
-  }
-
-  const handleSaveSuccess = () => {
-    handleCloseModal()
-    onRefresh()
-  }
 
   const handleDelete = (org: Organization) => {
     setDeletingOrg(org)
@@ -363,15 +373,6 @@ function OrganizationsTab({
           <span>New Organization</span>
         </button>
       </div>
-
-      {/* Edit Modal */}
-      {showEditModal && editingOrg && (
-        <EditOrganizationModal
-          organization={editingOrg}
-          onClose={handleCloseModal}
-          onSuccess={handleSaveSuccess}
-        />
-      )}
 
       {/* Delete Confirmation Modal */}
       {showDeleteModal && deletingOrg && (
@@ -533,7 +534,19 @@ function OrganizationsTab({
                   <button
                     onClick={(e) => {
                       e.stopPropagation()
-                      handleEdit(org)
+                      router.push(`/organization/${org.organization_id}/entities`)
+                    }}
+                    className="text-purple-600 hover:text-purple-900 mr-4"
+                    title="View entities"
+                  >
+                    <svg className="w-5 h-5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                    </svg>
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onEdit(org)
                     }}
                     className="text-indigo-600 hover:text-indigo-900 mr-4"
                     title="Edit organization"
